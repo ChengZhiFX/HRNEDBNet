@@ -79,6 +79,9 @@ class AbstractDataset(ABC):
                 # crop mask
                 mask = mask[s_r:s_r + crop_size[0], s_c:s_c + crop_size[1]]
 
+                if edge is not None:
+                    edge = edge[s_r:s_r + crop_size[0], s_c:s_c + crop_size[1]]
+
             elif resize_mode == 'scaling':
                 # Convert numpy arrays to PIL Images
                 pil_img = Image.fromarray(img_RGB.astype('uint8'))
@@ -95,8 +98,7 @@ class AbstractDataset(ABC):
             else:
                 raise ValueError("Invalid resize_mode: {}".format(resize_mode))
             # crop edge
-            if edge is not None:
-                edge = edge[s_r:s_r + crop_size[0], s_c:s_c + crop_size[1]]
+
 
         # handle 'RGB'
         if 'RGB' in self._blocks:
