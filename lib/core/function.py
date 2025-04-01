@@ -44,7 +44,7 @@ def reduce_tensor(inp):
     return reduced_inp
 
 def train(config, epoch, num_epoch, epoch_iters, base_lr, num_iters,
-          trainloader, optimizer, model, writer_dict, start_time):
+          trainloader, optimizer, model, writer_dict, final_output_dir):
     # 迭代次数是用来计算学习率的
     # Training
     model.train()
@@ -55,12 +55,13 @@ def train(config, epoch, num_epoch, epoch_iters, base_lr, num_iters,
     global_steps = writer_dict['train_global_steps']
     world_size = get_world_size()
 
-    for i_iter, (images, mask) in enumerate(trainloader):
+    for i_iter, (images, mask, edges) in enumerate(trainloader):
         # images, labels, _ = batch
         images = images.cuda()
         mask = mask.float().cuda() # 用于交叉熵用long()
+        edges = edges.float().cuda()
 
-        losses, _ = model(images, mask)  # _ : output of the model (see utils.py)
+        losses, _ = model(images, mask, edges)  # _ : output of the model (see utils.py)
         loss = losses.mean()
 
         reduced_loss = reduce_tensor(loss)
@@ -100,7 +101,7 @@ def validate(testloader, model, valid_set="valid"):
     # avg_p_AP = AverageMeter()
 
     with torch.no_grad():
-        for _, (image, label) in enumerate(tqdm(testloader)):
+        for _, (image, label, edges) in enumerate(tqdm(testloader)):
             # size = label.size()
             image = image.cuda()
             label = label.float().cuda()

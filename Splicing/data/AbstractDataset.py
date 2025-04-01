@@ -29,7 +29,7 @@ class AbstractDataset(ABC):
         self._blocks = blocks
         self.tamp_list = None
 
-    def _create_tensor(self, im_path, mask, resize_mode='crop'):
+    def _create_tensor(self, im_path, mask, edge, resize_mode='crop'):
         ignore_index = -1
 
         img_RGB = np.array(Image.open(im_path).convert("RGB"))
@@ -40,7 +40,13 @@ class AbstractDataset(ABC):
             mask = np.zeros((h, w))
         if h != mask.shape[0] or w != mask.shape[1]:
             print("mask error:", im_path)
-            
+
+        # 检查edge尺寸（如果存在）
+        if edge is not None:
+            if h != edge.shape[0] or w != edge.shape[1]:
+                print("edge error:", im_path)
+            edge = np.array(edge)  # 确保edge是numpy数组
+
         crop_size = self._crop_size
 
         if crop_size is not None:
@@ -56,6 +62,12 @@ class AbstractDataset(ABC):
                     temp = np.full((max(h, crop_size[0]), max(w, crop_size[1])), ignore_index)  # pad with ignore_index(-1)
                     temp[:mask.shape[0], :mask.shape[1]] = mask
                     mask = temp
+
+                    # 填充edge（如果存在）
+                    if edge is not None:
+                        temp = np.full((max(h, crop_size[0]), max(w, crop_size[1])), 0)  # 边缘填充0
+                        temp[:edge.shape[0], :edge.shape[1]] = edge
+                        edge = temp
 
                 # Determine where to crop
                 s_r = random.randint(0, max(h - crop_size[0], 0))
@@ -82,6 +94,9 @@ class AbstractDataset(ABC):
 
             else:
                 raise ValueError("Invalid resize_mode: {}".format(resize_mode))
+            # crop edge
+            if edge is not None:
+                edge = edge[s_r:s_r + crop_size[0], s_c:s_c + crop_size[1]]
 
         # handle 'RGB'
         if 'RGB' in self._blocks:
@@ -97,8 +112,12 @@ class AbstractDataset(ABC):
 
         # final tensor
 
-
-        return t_RGB, torch.tensor(mask, dtype=torch.long)  # RBG MASK
+        # 处理edge张量（如果存在）
+        if edge is not None:
+            t_edge = torch.tensor(edge, dtype=torch.float)  # 假设edge是二值图（0或1）
+            return t_RGB, torch.tensor(mask, dtype=torch.long), t_edge
+        else:
+            return t_RGB, torch.tensor(mask, dtype=torch.long)  # RBG MASK
 
     @abstractmethod
     def get_tamp(self, index, resize_mode):

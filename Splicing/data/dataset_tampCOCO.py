@@ -24,6 +24,7 @@ class tampCOCO(AbstractDataset):
     tampCOCO (dataset_path["tampCOCO"] in project_config.py)
     ├── cm_images
     ├── cm_masks
+    ├── cm_edges
     └── sp_images ...
     """
     def __init__(self, crop_size, blocks: list, tamp_list: str):
@@ -36,14 +37,21 @@ class tampCOCO(AbstractDataset):
         self._root_path = project_config.dataset_paths['tampCOCO']
         with open(project_config.project_root / tamp_list, "r") as f:
             self.tamp_list = [t.strip().split(',') for t in f.readlines()]
+            # # 验证数据格式
+            # for item in self.tamp_list:
+            #     assert len(item) == 3, f"Invalid line format: {item}"
 
     def get_tamp(self, index, resize_mode):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
         tamp_path = self._root_path / self.tamp_list[index][0]
         mask_path = self._root_path / self.tamp_list[index][1]
+        edge_path = self._root_path / self.tamp_list[index][2]
+
         mask = np.array(Image.open(mask_path).convert('L'))
         mask[mask > 1] = 1
-        return self._create_tensor(tamp_path, mask, resize_mode)
+        edge = np.array(Image.open(edge_path).convert('L'))
+        edge[edge > 0] = 1  # 假设边缘为二值图
+        return self._create_tensor(tamp_path, mask, edge, resize_mode)
 
     def check(self, index):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
@@ -52,7 +60,7 @@ class tampCOCO(AbstractDataset):
         
         mask = np.array(Image.open(mask_path).convert('L'))
         mask[mask > 1] = 1
-        return self._create_tensor(tamp_path, mask, resize_mode)
+        return self._create_tensor(tamp_path, mask, None, resize_mode)
 
     # def get_qtable(self, index):
     #     assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
