@@ -97,8 +97,6 @@ class AbstractDataset(ABC):
 
             else:
                 raise ValueError("Invalid resize_mode: {}".format(resize_mode))
-            # crop edge
-
 
         # handle 'RGB'
         if 'RGB' in self._blocks:

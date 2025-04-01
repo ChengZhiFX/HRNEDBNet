@@ -36,7 +36,7 @@ from project_config import dataset_paths
 from PIL import Image
 
 from lib.utils.utils import AverageMeter
-from lib.utils.utils import get_confusion_matrix
+from lib.utils.utils import format_time_elapsed
 from lib.utils.utils import adjust_learning_rate
 from lib.utils.utils import get_world_size, get_rank
 
@@ -60,15 +60,21 @@ def main():
     update_config(config, args)
     # 将命令行参数args合并到全局配置对象config中
     # 此时config的函数完全被yaml覆盖，未在 YAML 中定义的配置项会保留 lib/default.py 中的默认值
+    start_time = time.time()
+    logger, final_output_dir = create_logger(config, args.cfg, 'evaluate')
+    logger.info(pprint.pformat(args))
+    logger.info(config)
+    # 这段代码完成了日志系统的初始化，并记录了实验的关键参数、命令行输入和完整配置，确保实验过程可复现、结果可追溯。
 
     # cudnn related setting
     cudnn.benchmark = config.CUDNN.BENCHMARK
     cudnn.deterministic = config.CUDNN.DETERMINISTIC
     cudnn.enabled = config.CUDNN.ENABLED
-    crop_size = (config.TEST.IMAGE_SIZE[1], config.TEST.IMAGE_SIZE[0])
 
-    test_dataset = splicing_dataset(crop_size=crop_size, blocks=('RGB', ), mode=config.TEST.MODE_NAME, read_from_jpeg=False, resize_mode='scaling')  # arbitray的话就只是加载图推理 不能评价
-    print(test_dataset.get_info())
+    crop_size = (config.TEST.IMAGE_SIZE[1], config.TEST.IMAGE_SIZE[0])
+    resize_mode = 'scaling' # 或许可以自动识别尺寸并判别，将尺寸足够小的进行crop，将尺寸足够大的进行scaling？
+    test_dataset = splicing_dataset(crop_size=crop_size, blocks=('RGB', ), mode=config.TEST.MODE_NAME, read_from_jpeg=False, resize_mode=resize_mode)  # arbitray的话就只是加载图推理 不能评价
+    logging.info(test_dataset.get_info())
 
     testloader = torch.utils.data.DataLoader(
         test_dataset,
@@ -93,11 +99,11 @@ def main():
         model_state_file = config.TEST.MODEL_FILE
     else:
         raise ValueError("Model file is not specified.")
-    print('=> loading model from {}'.format(model_state_file))
+    logging.info('=> loading model from {}'.format(model_state_file))
     model = FullModel(model, criterion)
     checkpoint = torch.load(model_state_file)
     model.model.load_state_dict(checkpoint['state_dict'])
-    print("Epoch of checkPoint: {}".format(checkpoint['epoch']))
+    logging.info("Epoch of checkPoint: {}".format(checkpoint['epoch']))
 
     gpus = list(config.GPUS)
     model = nn.DataParallel(model, device_ids=gpus).cuda()
@@ -146,22 +152,26 @@ def main():
                 image_relative_path, imageName = get_next_filename(test_dataset, index)
                 image_path = os.path.join(dataset_paths[config.TEST.MODE_NAME], image_relative_path)
                 original_width, original_height = Image.open(image_path).size  # 获取原始尺寸
+                if resize_mode == 'crop':
+                    # 将预测结果转为PIL图像（当前是crop_size）
+                    pred_img = Image.fromarray(np.uint8(pred_np * 255))  # (H_crop, W_crop)
 
-                # # 将预测结果转为PIL图像（当前是crop_size）
-                # pred_img = Image.fromarray(np.uint8(pred_np * 255))  # (H_crop, W_crop)
-                #
-                # # 创建一个新的空白图像（原始尺寸），默认填充0（背景）
-                # final_pred = Image.new("L", (original_width, original_height), 0)
-                #
-                # # 将预测结果贴在左上角（不缩放，直接裁剪）
-                # final_pred.paste(pred_img, (0, 0))  # 左上角对齐
-                # final_pred.save(folder_name + imageName.split('.')[0] + "_pred.png")
+                    # 创建一个新的空白图像（原始尺寸），默认填充0（背景）
+                    final_pred = Image.new("L", (original_width, original_height), 0)
 
-                # 将预测结果转换为PIL图像
-                pred_image = Image.fromarray(np.uint8(pred_np*255))
-                # 调整回原始尺寸
-                resized_image = pred_image.resize((original_width, original_height), Image.BILINEAR)
-                resized_image.save(folder_name+imageName.split('.')[0]+"_pred.png")
+                    # 将预测结果贴在左上角（不缩放，直接裁剪）
+                    final_pred.paste(pred_img, (0, 0))  # 左上角对齐
+                    final_pred.save(folder_name + imageName.split('.')[0] + "_pred.png")
+
+                elif resize_mode == 'scaling':
+                    # 将预测结果转换为PIL图像
+                    pred_image = Image.fromarray(np.uint8(pred_np*255))
+                    # 调整回原始尺寸
+                    resized_image = pred_image.resize((original_width, original_height), Image.BILINEAR)
+                    resized_image.save(folder_name+imageName.split('.')[0]+"_pred.png")
+
+                else:
+                    raise ValueError("Invalid resize_mode: {}".format(resize_mode))
 
             pred_r = pred_np.ravel()  
             label_r = label.cpu().numpy().squeeze(axis=0).ravel()
@@ -199,17 +209,16 @@ def main():
             torch.cuda.empty_cache()
             gc.collect()
 
-    results = {'avg_acc': round(avg_acc.average(), 4),
-               'avg_p_acc': round(avg_p_acc.average(), 4),
-               'avg_mIoU': round(avg_mIoU.average(), 4),
-               'avg_p_mIoU': round(avg_p_mIoU.average(), 4),
-               'avg_F1': round(avg_F1.average(), 4),
-               'avg_p_F1': round(avg_p_F1.average(), 4),
-               'avg_AP': round(avg_AP.average(), 4),
-               'avg_p_AP': round(avg_p_AP.average(), 4),
-               }
-    print(results)
-
+    results = '(Eval) avg_Acc: {:4.4f}, avg_p_acc: {:4.4f}, avg_mIoU: {:4.4f}, avg_p_mIoU: {:4.4f}, avg_f1: {:4.4f}, avg_p_F1: {:4.4f}, avg_AP: {:4.4f}, avg_p_AP: {:4.4f}\n'.format(
+        round(avg_acc.average(), 4),
+        round(avg_p_acc.average(), 4),
+        round(avg_mIoU.average(), 4),
+        round(avg_p_mIoU.average(), 4),
+        round(avg_F1.average(), 4),
+        round(avg_p_F1.average(), 4),
+        round(avg_AP.average(), 4),
+        round(avg_p_AP.average(), 4)) + 'Uptime: ' + format_time_elapsed(start_time)
+    logging.info(results)
 
 if __name__ == '__main__':
     main()

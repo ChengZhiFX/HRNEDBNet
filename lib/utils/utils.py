@@ -245,4 +245,4 @@ def format_time_elapsed(start):
     minutes = int(remaining_seconds // 60)
     seconds = int(remaining_seconds % 60)
 
-    return f"{days}day {hours:02d}h {minutes:02d}min {seconds:02d}s passed"
+    return f"{days}days, {hours}h, {minutes}min and {seconds}s"

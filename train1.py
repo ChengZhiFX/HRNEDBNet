@@ -79,8 +79,6 @@ def main():
     # 此时config的函数完全被yaml覆盖，未在 YAML 中定义的配置项会保留 lib/default.py 中的默认值
     start_time = time.time()
     logger, final_output_dir = create_logger(config, args.cfg, 'train')
-
-    logging.info("lr0.0001 batch 8x1GPU 22kpth ori struc")      # experiment brave desciption edit before start  
     logger.info(pprint.pformat(args))
     logger.info(config)
     # 这段代码完成了日志系统的初始化，并记录了实验的关键参数、命令行输入和完整配置，确保实验过程可复现、结果可追溯。
@@ -268,9 +266,8 @@ def main():
                 }, os.path.join(final_output_dir, 'best.pth.tar'))
                 logger.info("best.pth.tar updated.")
 
-            msg = '(Valid) Loss: {:.3f}, best_mIoU: {: 4.4f}, avg_mIoU: {: 4.4f}, avg_Acc: {: 4.4f}, avg_f1: {: 4.4f}, avg_AP: {: 4.4f}'.format(
-                valid_loss, best_mIoU, avg_mIoU, avg_acc, avg_f1, avg_AP )
-            msg += '\n' + format_time_elapsed(start_time) + ' from the beginning.'
+            msg = '(Valid) Loss: {:.3f}, best_mIoU: {: 4.4f}, avg_mIoU: {: 4.4f}, avg_Acc: {: 4.4f}, avg_f1: {: 4.4f}, avg_AP: {: 4.4f}\n'.format(
+                valid_loss, best_mIoU, avg_mIoU, avg_acc, avg_f1, avg_AP) + 'Uptime: ' + format_time_elapsed(start_time)
             logging.info(msg)
            
             # logging.info("confusion_matrix:")
