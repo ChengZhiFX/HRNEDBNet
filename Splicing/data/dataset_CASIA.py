@@ -43,7 +43,7 @@ class CASIA(AbstractDataset):
             self.tamp_list = [t.strip().split(',') for t in f.readlines()]   # 0图.本来的格式 1gt 2图.jpg 的路径
         self.read_from_jpeg = read_from_jpeg
 
-    def get_tamp(self, index):
+    def get_tamp(self, index, resize_mode):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
         tamp_path = self._root_path / (self.tamp_list[index][2] if self.read_from_jpeg else self.tamp_list[index][0])
         mask_path = self._root_path / self.tamp_list[index][1]
@@ -52,7 +52,7 @@ class CASIA(AbstractDataset):
         else:
             mask = np.array(Image.open(mask_path).convert("L"))  # 读取灰度图像
             mask[mask > 0] = 1
-        return self._create_tensor(tamp_path, mask)   # tensor(RGB) mask
+        return self._create_tensor(tamp_path, mask, resize_mode)   # tensor(RGB) mask
 
 if __name__ == '__main__':
     # CASIA2 has non-jpg files - we convert them here. You can choose original extension or jpeg when you test.

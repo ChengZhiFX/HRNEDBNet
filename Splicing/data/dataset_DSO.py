@@ -21,7 +21,7 @@ class DSO(AbstractDataset):
             self.tamp_list = [t.strip().split(',') for t in f.readlines()]
         self.read_from_jpeg = read_from_jpeg
 
-    def get_tamp(self, index):
+    def get_tamp(self, index, resize_mode):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
         tamp_path = self._root_path / (self.tamp_list[index][2] if self.read_from_jpeg else self.tamp_list[index][0])
 
@@ -33,14 +33,14 @@ class DSO(AbstractDataset):
             mask[mask > 0] = 1
 
         im = Image.open(tamp_path)
-        # tensors = self._create_tensor(tamp_path, mask)
+        # tensors = self._create_tensor(tamp_path, mask, resize_mode)
         if im.format != "JPEG":
             temp_jpg = f"____temp_{index:04d}.jpg"
             Image.open(tamp_path).convert('RGB').save(temp_jpg, quality=100, subsampling=0)
             tensors = self._create_tensor(temp_jpg, mask)
             os.remove(temp_jpg)
         else:
-            tensors = self._create_tensor(tamp_path, mask)
+            tensors = self._create_tensor(tamp_path, mask, resize_mode)
         return tensors
 
 

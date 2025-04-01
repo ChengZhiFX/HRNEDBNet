@@ -22,7 +22,7 @@ class Columbia(AbstractDataset):
             self.tamp_list = [t.strip().split(',') for t in f.readlines()]
         
 
-    def get_tamp(self, index):
+    def get_tamp(self, index, resize_mode):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
         tamp_path = self._root_path / (self.tamp_list[index][2] if self.read_from_jpeg else self.tamp_list[index][0])
 
@@ -32,7 +32,7 @@ class Columbia(AbstractDataset):
         mask[mask > 0] = 1
 
         im = Image.open(tamp_path)
-        tensors = self._create_tensor(tamp_path, mask)
+        tensors = self._create_tensor(tamp_path, mask, resize_mode)
         return tensors
 
 

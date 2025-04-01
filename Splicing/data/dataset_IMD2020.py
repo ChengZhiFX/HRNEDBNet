@@ -27,13 +27,13 @@ class IMD2020(AbstractDataset):
             self.tamp_list = [t.strip().split(',') for t in f.readlines()]
         self.read_from_jpeg = read_from_jpeg
 
-    def get_tamp(self, index):
+    def get_tamp(self, index, resize_mode):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
         tamp_path = self._root_path / (self.tamp_list[index][3] if self.read_from_jpeg else self.tamp_list[index][0])
         mask_path = self._root_path / self.tamp_list[index][1]
         mask = np.array(Image.open(mask_path).convert("L"))
         mask[mask > 0] = 1
-        return self._create_tensor(tamp_path, mask)
+        return self._create_tensor(tamp_path, mask, resize_mode)
 
     # def get_qtable(self, index):
     #     assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"

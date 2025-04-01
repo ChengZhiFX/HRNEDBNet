@@ -27,7 +27,7 @@ class arbitrary(AbstractDataset):
         self.tamp_list = list(glob.glob(tamp_list))
         self.read_from_jpeg = read_from_jpeg
 
-    def get_tamp(self, index):
+    def get_tamp(self, index, resize_mode):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
         tamp_path = self.tamp_list[index]
         im = Image.open(tamp_path)

@@ -29,7 +29,7 @@ class AbstractDataset(ABC):
         self._blocks = blocks
         self.tamp_list = None
 
-    def _create_tensor(self, im_path, mask):
+    def _create_tensor(self, im_path, mask, resize_mode='crop'):
         ignore_index = -1
 
         img_RGB = np.array(Image.open(im_path).convert("RGB"))
@@ -44,27 +44,44 @@ class AbstractDataset(ABC):
         crop_size = self._crop_size
 
         if crop_size is not None:
-            # Pad if crop_size is larger than image size
-            if h < crop_size[0] or w < crop_size[1]:
-                # pad img_RGB
-                temp = np.full((max(h, crop_size[0]), max(w, crop_size[1]), 3), 127.5)
-                temp[:img_RGB.shape[0], :img_RGB.shape[1], :] = img_RGB
-                img_RGB = temp
+            if resize_mode == 'crop':
+                # Pad if crop_size is larger than image size
+                if h < crop_size[0] or w < crop_size[1]:
+                    # pad img_RGB
+                    temp = np.full((max(h, crop_size[0]), max(w, crop_size[1]), 3), 127.5)
+                    temp[:img_RGB.shape[0], :img_RGB.shape[1], :] = img_RGB
+                    img_RGB = temp
 
-                # pad mask
-                temp = np.full((max(h, crop_size[0]), max(w, crop_size[1])), ignore_index)  # pad with ignore_index(-1)
-                temp[:mask.shape[0], :mask.shape[1]] = mask
-                mask = temp
+                    # pad mask
+                    temp = np.full((max(h, crop_size[0]), max(w, crop_size[1])), ignore_index)  # pad with ignore_index(-1)
+                    temp[:mask.shape[0], :mask.shape[1]] = mask
+                    mask = temp
 
-            # Determine where to crop
-            s_r = random.randint(0, max(h - crop_size[0], 0))
-            s_c = random.randint(0, max(w - crop_size[1], 0))
+                # Determine where to crop
+                s_r = random.randint(0, max(h - crop_size[0], 0))
+                s_c = random.randint(0, max(w - crop_size[1], 0))
 
-            # crop img_RGB
-            img_RGB = img_RGB[s_r:s_r+crop_size[0], s_c:s_c+crop_size[1], :]
+                # crop img_RGB
+                img_RGB = img_RGB[s_r:s_r+crop_size[0], s_c:s_c+crop_size[1], :]
 
-            # crop mask
-            mask = mask[s_r:s_r + crop_size[0], s_c:s_c + crop_size[1]]
+                # crop mask
+                mask = mask[s_r:s_r + crop_size[0], s_c:s_c + crop_size[1]]
+
+            elif resize_mode == 'scaling':
+                # Convert numpy arrays to PIL Images
+                pil_img = Image.fromarray(img_RGB.astype('uint8'))
+                pil_mask = Image.fromarray(mask.astype('int32'))  # Assuming mask is integer labels
+
+                # Resize
+                pil_img = pil_img.resize((crop_size[1], crop_size[0]), Image.NEAREST)
+                pil_mask = pil_mask.resize((crop_size[1], crop_size[0]), Image.NEAREST)
+
+                # Convert back to numpy
+                img_RGB = np.array(pil_img)
+                mask = np.array(pil_mask)
+
+            else:
+                raise ValueError("Invalid resize_mode: {}".format(resize_mode))
 
         # handle 'RGB'
         if 'RGB' in self._blocks:
@@ -84,7 +101,7 @@ class AbstractDataset(ABC):
         return t_RGB, torch.tensor(mask, dtype=torch.long)  # RBG MASK
 
     @abstractmethod
-    def get_tamp(self, index):
+    def get_tamp(self, index, resize_mode):
         pass
 
     def get_tamp_name(self, index):

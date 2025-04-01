@@ -67,7 +67,7 @@ def main():
     cudnn.enabled = config.CUDNN.ENABLED
     crop_size = (config.TEST.IMAGE_SIZE[1], config.TEST.IMAGE_SIZE[0])
 
-    test_dataset = splicing_dataset(crop_size=crop_size, blocks=('RGB', ), mode=config.TEST.MODE_NAME, read_from_jpeg=False)  # arbitray的话就只是加载图推理 不能评价
+    test_dataset = splicing_dataset(crop_size=crop_size, blocks=('RGB', ), mode=config.TEST.MODE_NAME, read_from_jpeg=False, resize_mode='scaling')  # arbitray的话就只是加载图推理 不能评价
     print(test_dataset.get_info())
 
     testloader = torch.utils.data.DataLoader(
@@ -147,15 +147,21 @@ def main():
                 image_path = os.path.join(dataset_paths[config.TEST.MODE_NAME], image_relative_path)
                 original_width, original_height = Image.open(image_path).size  # 获取原始尺寸
 
-                # 将预测结果转为PIL图像（当前是crop_size）
-                pred_img = Image.fromarray(np.uint8(pred_np * 255))  # (H_crop, W_crop)
+                # # 将预测结果转为PIL图像（当前是crop_size）
+                # pred_img = Image.fromarray(np.uint8(pred_np * 255))  # (H_crop, W_crop)
+                #
+                # # 创建一个新的空白图像（原始尺寸），默认填充0（背景）
+                # final_pred = Image.new("L", (original_width, original_height), 0)
+                #
+                # # 将预测结果贴在左上角（不缩放，直接裁剪）
+                # final_pred.paste(pred_img, (0, 0))  # 左上角对齐
+                # final_pred.save(folder_name + imageName.split('.')[0] + "_pred.png")
 
-                # 创建一个新的空白图像（原始尺寸），默认填充0（背景）
-                final_pred = Image.new("L", (original_width, original_height), 0)
-
-                # 将预测结果贴在左上角（不缩放，直接裁剪）
-                final_pred.paste(pred_img, (0, 0))  # 左上角对齐
-                final_pred.save(folder_name + imageName.split('.')[0] + "_pred.png")
+                # 将预测结果转换为PIL图像
+                pred_image = Image.fromarray(np.uint8(pred_np*255))
+                # 调整回原始尺寸
+                resized_image = pred_image.resize((original_width, original_height), Image.BILINEAR)
+                resized_image.save(folder_name+imageName.split('.')[0]+"_pred.png")
 
             pred_r = pred_np.ravel()  
             label_r = label.cpu().numpy().squeeze(axis=0).ravel()

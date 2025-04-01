@@ -18,7 +18,7 @@ from Splicing.data.dataset_COVERAGE import COVERAGE
 from Splicing.data.dataset_arbitrary import arbitrary
 
 class SplicingDataset(Dataset):
-    def __init__(self, crop_size, blocks=('RGB',), mode="train", read_from_jpeg=False, class_weight=None):
+    def __init__(self, crop_size, blocks=('RGB',), mode="train", read_from_jpeg=False, class_weight=None, resize_mode='crop'):
         self.dataset_list = []
         if mode == "train":
             # self.dataset_list.append(FantasticReality(crop_size, grid_crop, blocks, DCT_channels, "Splicing/data/FR_train_list.txt"))
@@ -71,6 +71,7 @@ class SplicingDataset(Dataset):
         self.mode = mode
         self.read_from_jpeg = read_from_jpeg
         self.smallest = 1869  # smallest dataset size (IMD:1869)     4076  199849
+        self.resize_mode = resize_mode
 
     def shuffle(self):
         for dataset in self.dataset_list:
@@ -104,7 +105,7 @@ class SplicingDataset(Dataset):
     def __getitem__(self, index):
         if self.mode == 'train':
             if index < self.smallest * len(self.dataset_list):
-                return self.dataset_list[index//self.smallest].get_tamp(index % self.smallest) 
+                return self.dataset_list[index//self.smallest].get_tamp(index % self.smallest, self.resize_mode)
             else:
                 raise ValueError("Getitem but Something Wrong")   
             # if index < 4706:
@@ -119,7 +120,7 @@ class SplicingDataset(Dataset):
                     index -= len(self.dataset_list[it])
                     it += 1
                     continue
-                return self.dataset_list[it].get_tamp(index)
+                return self.dataset_list[it].get_tamp(index, self.resize_mode)
 
     def get_info(self):
         s = ""

@@ -30,7 +30,7 @@ class FantasticReality(AbstractDataset):
             self.tamp_list = [t.strip() for t in f.readlines()]
         self._is_auth_list = is_auth_list
 
-    def get_tamp(self, index):
+    def get_tamp(self, index, resize_mode):
         if not self._is_auth_list:
             # tampered image
             assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
