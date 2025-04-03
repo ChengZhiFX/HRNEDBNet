@@ -1,9 +1,3 @@
-# ------------------------------------------------------------------------------
-# Copyright (c) Microsoft
-# Licensed under the MIT License.
-# Written by Ke Sun (sunk@mail.ustc.edu.cn)
-# ------------------------------------------------------------------------------
-
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
@@ -33,7 +27,7 @@ class FullModel(nn.Module):
     self.dice_loss = DiceLoss()
     self.bce_loss = PixelClsLoss()
 
-  def forward(self, inputs, labels, edges):
+  def forward(self, inputs, labels, edges=None):
     # outputs = self.model(inputs)
     # # loss = self.loss(outputs, labels)
     # output = F.softmax(outputs, dim=1)[:,1,:,:]
@@ -50,7 +44,10 @@ class FullModel(nn.Module):
     # 计算 Dice Loss（直接使用第二通道）
     dice_input = outputs[:, 1, :, :]  # (B, H, W)，保留梯度
     dice_loss = self.dice_loss(torch.sigmoid(dice_input), labels)  # 二分类需用 sigmoid
-    edge_loss = self.dice_loss(torch.sigmoid(edge), edges)
+    if edges is not None:
+        edge_loss = self.dice_loss(torch.sigmoid(edge), edges)
+    else:
+        edge_loss = torch.tensor(0.0).cuda()
 
     # 计算 BCE Loss（使用多分类交叉熵替代）
     bce_loss = F.cross_entropy(outputs, labels.long())  # 直接处理双通道

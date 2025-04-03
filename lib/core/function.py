@@ -1,21 +1,8 @@
-# ------------------------------------------------------------------------------
-# Copyright (c) Microsoft
-# Licensed under the MIT License.
-# Written by Ke Sun (sunk@mail.ustc.edu.cn)
-# ------------------------------------------------------------------------------
-"""
-Modified by Myung-Joon Kwon
-mjkwon2021@gmail.com
-July 14, 2020
-"""
-
 import logging
-import os
 import time
 
 import numpy as np
 from tqdm import tqdm
-import os
 
 import torch
 import torch.nn as nn
@@ -24,10 +11,8 @@ from torch.nn import functional as F
 
 from sklearn.metrics import average_precision_score
 from lib.utils.utils import AverageMeter
-from lib.utils.utils import get_confusion_matrix
 from lib.utils.utils import adjust_learning_rate
-from lib.utils.utils import get_world_size, get_rank
-
+from lib.utils.utils import get_world_size
 
 
 def reduce_tensor(inp):
@@ -77,9 +62,9 @@ def train(config, epoch, num_epoch, epoch_iters, base_lr, num_iters,
 
         if i_iter % config.PRINT_FREQ == 0:
             print_loss = ave_loss.average() / world_size
-            msg = 'Epoch: [{}/{}] Iter:[{}/{}], Interval: {:.2f}s, ' \
+            msg = 'Epoch: [{}/{}] Iter:[{}/{}], Speed: {:.2f}it/s, ' \
                   'lr: {:.6f}, Loss: {:.6f}' .format(
-                      epoch, num_epoch, i_iter, epoch_iters, time.time()-tic, lr, print_loss)
+                      epoch, num_epoch, i_iter, epoch_iters, config.PRINT_FREQ/(time.time()-tic), lr, print_loss)
             logging.info(msg)
             tic = time.time()
             global_steps += 1
@@ -101,7 +86,7 @@ def validate(testloader, model, valid_set="valid"):
     # avg_p_AP = AverageMeter()
 
     with torch.no_grad():
-        for _, (image, label, edges) in enumerate(tqdm(testloader)):
+        for _, (image, label) in enumerate(tqdm(testloader)):
             # size = label.size()
             image = image.cuda()
             label = label.float().cuda()

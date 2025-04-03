@@ -1,11 +1,8 @@
 import project_config
 from Splicing.data.AbstractDataset import AbstractDataset
 
-import os
 import numpy as np
-import random
 from PIL import Image
-import torch
 from pathlib import Path
 
 class Columbia(AbstractDataset):
@@ -32,7 +29,7 @@ class Columbia(AbstractDataset):
         mask[mask > 0] = 1
 
         im = Image.open(tamp_path)
-        tensors = self._create_tensor(tamp_path, mask, resize_mode)
+        tensors = self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)
         return tensors
 
 

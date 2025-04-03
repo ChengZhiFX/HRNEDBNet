@@ -1,7 +1,6 @@
 import project_config
 from Splicing.data.AbstractDataset import AbstractDataset
 
-import os
 import numpy as np
 from PIL import Image
 from pathlib import Path
@@ -31,7 +30,7 @@ class NIST(AbstractDataset):
         else:
             mask = np.array(Image.open(mask_path).convert("L"))  # 读取灰度图像
             mask[mask > 0] = 1
-        tensors = self._create_tensor(tamp_path, mask, resize_mode)
+        tensors = self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)
         # im = Image.open(tamp_path)
         
         # if im.format != "JPEG":
@@ -40,7 +39,7 @@ class NIST(AbstractDataset):
         #     tensors = self._create_tensor(temp_jpg, mask)
         #     os.remove(temp_jpg)
         # else:
-        #     tensors = self._create_tensor(tamp_path, mask, resize_mode)
+        #     tensors = self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)
         return tensors
 
 

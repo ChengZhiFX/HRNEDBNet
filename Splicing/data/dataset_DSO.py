@@ -33,14 +33,14 @@ class DSO(AbstractDataset):
             mask[mask > 0] = 1
 
         im = Image.open(tamp_path)
-        # tensors = self._create_tensor(tamp_path, mask, resize_mode)
+        # tensors = self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)
         if im.format != "JPEG":
             temp_jpg = f"____temp_{index:04d}.jpg"
             Image.open(tamp_path).convert('RGB').save(temp_jpg, quality=100, subsampling=0)
-            tensors = self._create_tensor(temp_jpg, mask)
+            tensors = self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)
             os.remove(temp_jpg)
         else:
-            tensors = self._create_tensor(tamp_path, mask, resize_mode)
+            tensors = self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)
         return tensors
 
 

@@ -9,8 +9,6 @@ import shutil
 
 import logging
 import time
-import timeit
-from pathlib import Path
 
 import numpy as np
 from tqdm import tqdm
@@ -18,27 +16,21 @@ from tqdm import tqdm
 import torch
 import torch.nn as nn
 import torch.backends.cudnn as cudnn
-import torch.distributed as dist
 from torch.nn import functional as F
 
 from haer_saconcat_HRNet import get_seg_model
 from lib.config import config
 from lib.config import update_config
 from lib.core.criterion import CrossEntropy, OhemCrossEntropy
-from lib.core.function import train, validate
-# from lib.utils.modelsummary import get_model_summary
-from lib.utils.utils import create_logger, FullModel, get_rank
+from lib.utils.utils import create_logger, FullModel
 from sklearn.metrics import average_precision_score
 
 from Splicing.data.data_core import SplicingDataset as splicing_dataset
-from pathlib import Path
 from project_config import dataset_paths
 from PIL import Image
 
 from lib.utils.utils import AverageMeter
 from lib.utils.utils import format_time_elapsed
-from lib.utils.utils import adjust_learning_rate
-from lib.utils.utils import get_world_size, get_rank
 
 
 def get_next_filename(test_dataset, i):

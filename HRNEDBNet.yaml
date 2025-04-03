@@ -47,9 +47,9 @@ TEST:
     - 512
   BASE_SIZE: 512
   NUM_SAMPLES: 2000
-  MODE_NAME: 'NIST16'
+  MODE_NAME: 'CASIAv1'
   # 'Columbia', 'COVERAGE', 'NIST16', 'CASIAv1', 'CASIAv2', 'DSO', 'tampCOCO' or 'arbitrary'
   FLIP_TEST: false
   MULTI_SCALE: false
-  MODEL_FILE: './output/HRNEDBNet2025-03-30/best.pth.tar'
+  MODEL_FILE: './output/HRNEDBNet2025-04-02-15-50/checkpoint_epoch_85.pth.tar'
   NEED_RESULT: true

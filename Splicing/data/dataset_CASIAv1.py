@@ -3,9 +3,7 @@ from Splicing.data.AbstractDataset import AbstractDataset
 
 import os
 import numpy as np
-import random
-from PIL import Image, ImageChops, ImageFilter
-import torch
+from PIL import Image
 from pathlib import Path
 
 
@@ -47,7 +45,7 @@ class CASIAv1(AbstractDataset):
         else:
             mask = np.array(Image.open(mask_path).convert("L"))  # 读取灰度图像
             mask[mask > 0] = 1
-        return self._create_tensor(tamp_path, mask, resize_mode)   # tensor(RGB) mask
+        return self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)   # tensor(RGB) mask
 
 if __name__ == '__main__':
     # CASIA2 has non-jpg files - we convert them here. You can choose original extension or jpeg when you test.

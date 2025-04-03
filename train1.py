@@ -13,7 +13,6 @@ import shutil
 
 import logging
 import time
-from pathlib import Path
 
 import gc
 import numpy as np
@@ -22,56 +21,21 @@ import torch
 import torch.nn as nn
 import torch.backends.cudnn as cudnn
 import torch.optim
-from torch.utils.data.distributed import DistributedSampler
-# from tensorboardX import SummaryWriter
 
-# from functools import partial
-# from lib.models.hornet import hornet_tiny_7x7, hornet_tiny_gf
-from lib.models.convnextAdapt import ConvNeXt
+# from lib.models.convnextAdapt import ConvNeXt
 from haer_saconcat_HRNet import get_seg_model
 from lib.config import config
 from lib.config import update_config
 from lib.core.criterion import CrossEntropy, OhemCrossEntropy
 from lib.core.function import train, validate
 from lib.utils.utils import format_time_elapsed
-from lib.utils.utils import create_logger, FullModel, get_rank
+from lib.utils.utils import create_logger, FullModel
 from function import load_pre_weights
-# from dataset import TamperDetectionDataset, CustomTransform
 # from torch.utils.data import DataLoader
-
 from Splicing.data.data_core import SplicingDataset as splicing_dataset
-
-# 命令行参数解析函数
-def parse_args():
-    parser = argparse.ArgumentParser(description='Train tamper network')# 创造解析器，设置程序简要描述
-
-    parser.add_argument('--cfg',
-                        help='experiment configure file name',
-                        required=True,
-                        type=str)# 指定YAML配置文件的路径，当需要切换不同训练配置时（如调整超参数、更换数据集），无需修改代码，只需指定不同配置文件。
-    parser.add_argument("--local_rank", type=int, default=0)#当使用多GPU分布式训练时，系统自动为每个进程分配不同的 local_rank（0,1,2...）
-    #单机训练自动为0
-    parser.add_argument('opts',
-                        help="Modify config options using the command-line",
-                        default=None,
-                        nargs=argparse.REMAINDER)
-    # 当需要临时修改某个配置参数时，无需编辑配置文件。例如：python train.py --cfg config.yaml TRAIN.BATCH_SIZE 32 MODEL.NAME "MyModel"
-
-    args = parser.parse_args()
-    update_config(config, args)
-    # 析命令行参数：
-    # args = parser.parse_args()使用argparse模块解析用户在命令行输入的参数，并将结果存储在args对象中。例如，用户输入 - -lr 0.01 - -batch_size 32
-    # 会被解析为args对象的属性。
-    # 更新配置：
-    # update_config(config, args)
-    # 将解析后的命令行参数应用到配置对象（config）中。此函数通常会将args中的参数值覆盖config中的默认设置，确保命令行参数优先级更高。
-    # 示例场景：
-    # 假设默认配置config中学习率为0.001，用户运行程序时指定 - -lr 0.01，则update_config会将config.lr更新为0.01。
-    return args
 
 
 def main():
-    # args = parse_args()
     args = argparse.Namespace(cfg='HRNEDBNet.yaml', local_rank=0, opts=[])
     # 手动创建一个Namespace对象，模拟通过命令行输入的参数（跳过argparse解析过程），相当于自己在控制台输入了一行指令
     update_config(config, args)
@@ -86,7 +50,7 @@ def main():
     # cudnn related setting
     cudnn.benchmark = config.CUDNN.BENCHMARK
     # 如果启用cuDNN会根据当前输入尺寸自动选择最快的卷积算法，加速训练，但需要固定尺寸。卷积操作是深度学习中的核心计算（如 CNN 中的卷积层），但实现卷积的方式可以有多种算法。
-    # 简单而言在输入大小一定的情况下该算法会让卷积这个运算变的更快
+    # 简单而言在输入大小一定的情况下该算法会让卷积这个运算变得更快
     cudnn.deterministic = config.CUDNN.DETERMINISTIC
     # 确保结果可复现
     cudnn.enabled = config.CUDNN.ENABLED
@@ -139,32 +103,10 @@ def main():
 
     validloader = torch.utils.data.DataLoader(
         valid_dataset,
-        batch_size=2,
+        batch_size=1,
         shuffle=False,
         num_workers=config.WORKERS,
         pin_memory=False)
-
-    # # 配置路径
-    # # 训练和验证数据集目录
-    # train_image_dir = r"D:\CODE\PyTorch\xiangmu\NEDB-Net-master\data\Casiav2\images"
-    # train_mask_dir = r"D:\CODE\PyTorch\xiangmu\NEDB-Net-master\data\Casiav2\mask"
-    # train_edge_dir = r"D:\CODE\PyTorch\xiangmu\NEDB-Net-master\data\Casiav2\edge"
-    #
-    # val_image_dir = r"D:\CODE\PyTorch\xiangmu\NEDB-Net-master\data\CASIA1_with_edges\CASIA 1.0 TP\all"
-    # val_mask_dir = r"D:\CODE\PyTorch\xiangmu\NEDB-Net-master\data\CASIA1_with_edges\mask"
-    # val_edge_dir = r"D:\CODE\PyTorch\xiangmu\NEDB-Net-master\data\CASIA1_with_edges\output_folder"
-    #
-    # # 数据集变换
-    # transform = CustomTransform()
-    #
-    # # 创建数据集实例
-    # train_dataset = TamperDetectionDataset(train_image_dir, train_mask_dir, train_edge_dir, transform=transform)
-    # val_dataset = TamperDetectionDataset(val_image_dir, val_mask_dir, val_edge_dir, transform=transform)
-    #
-    # # 创建数据加载器
-    # train_loader = DataLoader(train_dataset, batch_size=8, shuffle=True, num_workers=4)
-    # val_loader = DataLoader(val_dataset, batch_size=8, shuffle=False, num_workers=4)
-    
 
     # criterion
     if config.LOSS.USE_OHEM:
@@ -206,11 +148,12 @@ def main():
 
     epoch_iters = int(train_dataset.__len__() / config.TRAIN.BATCH_SIZE_PER_GPU / len(gpus))
     # 计算每个epoch的迭代次数 (epoch_iters)，样本总数/但GPU批次*GPU总数
-    best_mIoU = 0
-    last_epoch = 0    # 默认为0 断点续训需要修改  
+    best_f1 = 0
+    epoch_having_best_f1 = None
+    last_epoch = 1    # 默认为1 断点续训需要修改
 
     # Resume 加载检查点
-    resume = False # config.TRAIN.RESUME
+    resume = True # config.TRAIN.RESUME
     if resume:
         model_state_file = './output/HRNEDBNet2025-03-30/best.pth.tar'
         if os.path.isfile(model_state_file):
@@ -231,7 +174,7 @@ def main():
     # 这里牵扯到一个额外训练次数不知道是什么，可能能在基础训练阶段结束后，调整学习率或数据增强策略，继续扩展训练，感觉设置成0就行
 
 
-    for epoch in range(last_epoch, end_epoch):
+    for epoch in range(last_epoch, end_epoch + 1):
         # train
         train_dataset.shuffle()  # for class-balanced sampling
         train(config, epoch, config.TRAIN.END_EPOCH,
@@ -243,8 +186,7 @@ def main():
         gc.collect()  # 垃圾回收
         # time.sleep(3.0)   不过为什么要暂停一会
 
-        # Valid
-        if (epoch + 1) % 1 == 0  :
+        if epoch % 1 == 0:
             print("Start Validating..")
             writer_dict['valid_global_steps'] = epoch
             valid_loss, avg_mIoU, avg_acc, avg_f1, avg_AP = \
@@ -254,39 +196,37 @@ def main():
             # gc.collect()
             # time.sleep(3.0)
 
-            if avg_mIoU > best_mIoU:   # 标准是否需要修改 
-                best_mIoU = avg_mIoU
+            if avg_f1 > best_f1:   # 标准是否需要修改 需要！已改！
+                best_f1 = avg_f1
+                epoch_having_best_f1 = epoch
                 if not os.path.exists(final_output_dir):
                     os.makedirs(final_output_dir)
                 torch.save({
-                    'epoch': epoch + 1,
-                    'best_p_mIoU': best_mIoU,
+                    'epoch': epoch_having_best_f1,
+                    'best_f1': best_f1,
                     'state_dict': model.model.module.state_dict(),
                     'optimizer': optimizer.state_dict(),
                 }, os.path.join(final_output_dir, 'best.pth.tar'))
                 logger.info("best.pth.tar updated.")
 
-            msg = '(Valid) Loss: {:.3f}, best_mIoU: {: 4.4f}, avg_mIoU: {: 4.4f}, avg_Acc: {: 4.4f}, avg_f1: {: 4.4f}, avg_AP: {: 4.4f}\n'.format(
-                valid_loss, best_mIoU, avg_mIoU, avg_acc, avg_f1, avg_AP) + 'Uptime: ' + format_time_elapsed(start_time)
+            msg = '(Valid) Loss: {:.3f}, best_f1: {: 4.4f} @ epoch_{}, avg_mIoU: {: 4.4f}, avg_Acc: {: 4.4f}, avg_f1: {: 4.4f}, avg_AP: {: 4.4f}\n'.format(
+                valid_loss, best_f1, epoch_having_best_f1, avg_mIoU, avg_acc, avg_f1, avg_AP) + 'Uptime: ' + format_time_elapsed(start_time)
             logging.info(msg)
-           
-            # logging.info("confusion_matrix:")
-            # logging.info(confusion_matrix)
 
         else:
             logging.info("Skip validation.")
 
-        if (epoch + 1) % 5 == 0 and epoch > 0:
+        if epoch % 5 == 0 and epoch > 0:
             logger.info('=> saving checkpoint to {}'.format(
-            os.path.join(final_output_dir, 'checkpoint_epoch_{}.pth.tar'.format(epoch + 1))))
+            os.path.join(final_output_dir, 'checkpoint_epoch_{}.pth.tar'.format(epoch))))
             if not os.path.exists(final_output_dir):
                 os.makedirs(final_output_dir)
             torch.save({
-                'epoch': epoch + 1,
+                'epoch': epoch,
                 #'best_p_mIoU': best_p_mIoU,
                 'state_dict': model.model.module.state_dict(),
                 'optimizer': optimizer.state_dict(),
-            }, os.path.join(final_output_dir, 'checkpoint_epoch_{}.pth.tar'.format(epoch + 1)))
+            }, os.path.join(final_output_dir, 'checkpoint_epoch_{}.pth.tar'.format(epoch)))
 
 
 if __name__ == '__main__':

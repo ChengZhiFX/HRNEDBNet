@@ -1,16 +1,9 @@
-"""
-Created by Myung-Joon Kwon
-mjkwon2021@gmail.com
-July 14, 2020
-"""
 import project_config
 from Splicing.data.AbstractDataset import AbstractDataset
 
 import os
 import numpy as np
-import random
-from PIL import Image, ImageChops, ImageFilter
-import torch
+from PIL import Image
 from pathlib import Path
 
 
@@ -43,16 +36,34 @@ class CASIA(AbstractDataset):
             self.tamp_list = [t.strip().split(',') for t in f.readlines()]   # 0图.本来的格式 1gt 2图.jpg 的路径
         self.read_from_jpeg = read_from_jpeg
 
+    # def get_tamp(self, index, resize_mode):
+    #     assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
+    #     tamp_path = self._root_path / (self.tamp_list[index][2] if self.read_from_jpeg else self.tamp_list[index][0])
+    #     mask_path = self._root_path / self.tamp_list[index][1]
+    #     if self.tamp_list[index][1] == 'None':  # 代表真实图像
+    #         mask = None
+    #     else:
+    #         mask = np.array(Image.open(mask_path).convert("L"))  # 读取灰度图像
+    #         mask[mask > 0] = 1
+    #     return self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)   # tensor(RGB) mask
+
     def get_tamp(self, index, resize_mode):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
-        tamp_path = self._root_path / (self.tamp_list[index][2] if self.read_from_jpeg else self.tamp_list[index][0])
+        tamp_path = self._root_path / self.tamp_list[index][0]
         mask_path = self._root_path / self.tamp_list[index][1]
+        edge_path = self._root_path / self.tamp_list[index][2]
+
         if self.tamp_list[index][1] == 'None':  # 代表真实图像
             mask = None
+            edge = None
         else:
             mask = np.array(Image.open(mask_path).convert("L"))  # 读取灰度图像
             mask[mask > 0] = 1
-        return self._create_tensor(tamp_path, mask, resize_mode)   # tensor(RGB) mask
+            edge = np.array(Image.open(edge_path).convert('L'))
+            edge[edge > 0] = 1  # 假设边缘为二值图
+        if type(edge) == str:
+            edge = None
+        return self._create_tensor(tamp_path, mask, edge, resize_mode='crop')
 
 if __name__ == '__main__':
     # CASIA2 has non-jpg files - we convert them here. You can choose original extension or jpeg when you test.

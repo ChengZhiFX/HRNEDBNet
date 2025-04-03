@@ -23,16 +23,16 @@ class SplicingDataset(Dataset):
         if mode == "train":
             # self.dataset_list.append(FantasticReality(crop_size, grid_crop, blocks, DCT_channels, "Splicing/data/FR_train_list.txt"))
             # self.dataset_list.append(FantasticReality(crop_size, grid_crop, blocks, DCT_channels, "Splicing/data/FR_auth_train_list.txt", is_auth_list=True))
-            self.dataset_list.append(IMD2020(crop_size, blocks, "Splicing/data/IMD_train_list.txt", read_from_jpeg=read_from_jpeg))   # 1869
-            self.dataset_list.append(CASIA(crop_size, blocks, "Splicing/data/CASIA_v2_train_list.txt", read_from_jpeg=read_from_jpeg))  # 4706
-            self.dataset_list.append(CASIA(crop_size, blocks, "Splicing/data/CASIA_v2_auth_train_list.txt", read_from_jpeg=read_from_jpeg))  # 7091
+            # self.dataset_list.append(IMD2020(crop_size, blocks, "Splicing/data/IMD_train_list.txt", read_from_jpeg=read_from_jpeg))   # 1869
+            self.dataset_list.append(CASIA(crop_size, blocks, "Splicing/data/CASIA_v2_train_with_edges_list.txt", read_from_jpeg=read_from_jpeg))  # 4706
+            # self.dataset_list.append(CASIA(crop_size, blocks, "Splicing/data/CASIA_v2_auth_train_list.txt", read_from_jpeg=read_from_jpeg))  # 7091
             # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/my_cm_COCO_train_list.txt"))   # 20000
             # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/my_sp_COCO_train_list.txt"))   # 20000
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/cm_COCO_train_list.txt")) 
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/sp_COCO_train_list.txt"))
+            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/cm_COCO_train_with_edges_list.txt"))
+            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/sp_COCO_train_with_edges_list.txt"))
             #  bcm_COCO (=CM RAISE), bcmc_COCO (=CM-JPEG RAISE)
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcm_COCO_train_list.txt"))
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcmc_COCO_train_list.txt"))
+            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcm_COCO_train_with_edges_list.txt"))
+            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcmc_COCO_train_with_edges_list.txt"))
         elif mode == "valid":
             # self.dataset_list.append(FantasticReality(crop_size, grid_crop, blocks, DCT_channels, "Splicing/data/FR_valid_list.txt"))
             # self.dataset_list.append(FantasticReality(crop_size, grid_crop, blocks, DCT_channels, "Splicing/data/FR_auth_valid_list.txt", is_auth_list=True))

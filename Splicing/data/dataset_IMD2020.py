@@ -1,16 +1,9 @@
-"""
-Created by Myung-Joon Kwon
-mjkwon2021@gmail.com
-July 12, 2020
-"""
 import project_config
 from Splicing.data.AbstractDataset import AbstractDataset
 
 import os
 import numpy as np
-import random
 from PIL import Image
-import torch
 
 
 class IMD2020(AbstractDataset):
@@ -33,7 +26,7 @@ class IMD2020(AbstractDataset):
         mask_path = self._root_path / self.tamp_list[index][1]
         mask = np.array(Image.open(mask_path).convert("L"))
         mask[mask > 0] = 1
-        return self._create_tensor(tamp_path, mask, resize_mode)
+        return self._create_tensor(tamp_path, mask, edge=None, resize_mode=resize_mode)
 
     # def get_qtable(self, index):
     #     assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"

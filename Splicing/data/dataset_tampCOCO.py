@@ -1,21 +1,9 @@
-"""
-Created by Myung-Joon Kwon
-mjkwon2021@gmail.com
-27 Jan 2021
-
-Note: 'tampCOCO' includes four different custom datasets: cm_COCO, bcm_COCO, bcmc_COCO, sp_COCO
-'bcm_COCO' is an alias of 'CM RAISE' in the paper.
-'bcmc_COCO' is an alias of 'CM-JPEG RAISE' in the paper.
-"""
 import project_config
 from Splicing.data.AbstractDataset import AbstractDataset
 
-import os
 import numpy as np
-import random
 from PIL import Image
 from pathlib import Path
-import torch
 
 
 class tampCOCO(AbstractDataset):
@@ -51,7 +39,9 @@ class tampCOCO(AbstractDataset):
         mask[mask > 1] = 1
         edge = np.array(Image.open(edge_path).convert('L'))
         edge[edge > 0] = 1  # 假设边缘为二值图
-        return self._create_tensor(tamp_path, mask, edge, resize_mode)
+        if type(edge) == str:
+            edge = None
+        return self._create_tensor(tamp_path, mask, edge, resize_mode=resize_mode)
 
     def check(self, index):
         assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
@@ -60,7 +50,7 @@ class tampCOCO(AbstractDataset):
         
         mask = np.array(Image.open(mask_path).convert('L'))
         mask[mask > 1] = 1
-        return self._create_tensor(tamp_path, mask, None, resize_mode)
+        return self._create_tensor(tamp_path, mask, edge=None, resize_mode='crop')
 
     # def get_qtable(self, index):
     #     assert 0 <= index < len(self.tamp_list), f"Index {index} is not available!"
@@ -72,9 +62,10 @@ class tampCOCO(AbstractDataset):
     #     return Y_qtable
 
 def main():
-    coco = tampCOCO(crop_size, blocks, "Splicing/data/cm_COCO_train_list.txt")
-    for i in range(len(coco)):
-        coco.check(i)
+    # coco = tampCOCO(crop_size, blocks, "Splicing/data/cm_COCO_train_list.txt")
+    # for i in range(len(coco)):
+    #     coco.check(i)
+    pass
 
 if __name__ == "__main__":
     main()

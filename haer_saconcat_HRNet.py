@@ -5,8 +5,6 @@ import torch.nn.functional as F
 import numpy as np
 from config import Config
 import pywt
-import numpy as np
-
 
 BatchNorm2d = nn.BatchNorm2d
 bn_mom = 0.1
@@ -652,6 +650,7 @@ class ResNet(nn.Module):
       nn.BatchNorm2d(512),
       self.relu
     )
+    self.upsample = nn.Upsample(scale_factor=4, mode='bilinear', align_corners=True)  # 128×128 → 512×512
 
 
 
@@ -901,6 +900,7 @@ class ResNet(nn.Module):
 
 
     edge = self.eeb_merge(torch.cat((edge1, edge2, edge3h, edge3l, edge4h, edge4l), dim=1))
+    edge = self.upsample(edge)  # 上采样到 512×512
 
     non_local2 = self.down_channelnonlocal2(non_local2)
 
