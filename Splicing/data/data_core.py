@@ -28,11 +28,11 @@ class SplicingDataset(Dataset):
             # self.dataset_list.append(CASIA(crop_size, blocks, "Splicing/data/CASIA_v2_auth_train_list.txt", read_from_jpeg=read_from_jpeg))  # 7091
             # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/my_cm_COCO_train_list.txt"))   # 20000
             # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/my_sp_COCO_train_list.txt"))   # 20000
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/cm_COCO_train_with_edges_list.txt"))
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/sp_COCO_train_with_edges_list.txt"))
+            # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/cm_COCO_train_with_edges_list.txt"))
+            # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/sp_COCO_train_with_edges_list.txt"))
             #  bcm_COCO (=CM RAISE), bcmc_COCO (=CM-JPEG RAISE)
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcm_COCO_train_with_edges_list.txt"))
-            self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcmc_COCO_train_with_edges_list.txt"))
+            # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcm_COCO_train_with_edges_list.txt"))
+            # self.dataset_list.append(tampCOCO(crop_size, blocks, "Splicing/data/bcmc_COCO_train_with_edges_list.txt"))
         elif mode == "valid":
             # self.dataset_list.append(FantasticReality(crop_size, grid_crop, blocks, DCT_channels, "Splicing/data/FR_valid_list.txt"))
             # self.dataset_list.append(FantasticReality(crop_size, grid_crop, blocks, DCT_channels, "Splicing/data/FR_auth_valid_list.txt", is_auth_list=True))
@@ -97,22 +97,25 @@ class SplicingDataset(Dataset):
 
     def __len__(self):
         if self.mode == 'train':
-            # class-balanced sampling
-            return self.smallest * len(self.dataset_list)
+            # # class-balanced sampling
+            # return self.smallest * len(self.dataset_list)     # 原代码
+
+            # 仅训练CASIAv2的时候：
+            return len(self.dataset_list[0])
+
         else:
             return sum([len(lst) for lst in self.dataset_list])
 
     def __getitem__(self, index):
         if self.mode == 'train':
-            if index < self.smallest * len(self.dataset_list):
-                return self.dataset_list[index//self.smallest].get_tamp(index % self.smallest, self.resize_mode)
-            else:
-                raise ValueError("Getitem but Something Wrong")   
-            # if index < 4706:
-            #     return self.dataset_list[0].get_tamp(index)
-            # elif 4706 <= index < 4706+7091:
-            #     return self.dataset_list[1].get_tamp(index-4706)
-            # # get_tamp函数的作用 返回 tensor(RGB) mask
+            # if index < self.smallest * len(self.dataset_list):
+            #     return self.dataset_list[index//self.smallest].get_tamp(index % self.smallest, self.resize_mode)
+            # else:
+            #     raise ValueError("Getitem but Something Wrong")
+
+            # 直接访问 CASIAv2 数据集
+            return self.dataset_list[0].get_tamp(index, self.resize_mode)
+
         else:
             it = 0
             while True:
